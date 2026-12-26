@@ -77,6 +77,7 @@
   </div>
 
   <div id="out" style="display:none">
+    <div class="note" id="rnote" style="display:none"><b>Restricted registry detected.</b> Domains under this ending can't be registered by the public, so attackers impersonate it on open endings such as .com and .co.uk. The variants below are the ones an attacker could actually buy.</div>
     <div class="stats">
       <div class="stat"><b id="sTotal">0</b><small>Lookalike variants</small></div>
       <div class="stat"><b id="sHigh" style="color:var(--hi)">0</b><small>High risk</small></div>
@@ -131,8 +132,10 @@
   };
   var HOMO = {o:["0"],l:["1","i"],i:["1","l"],e:["3"],a:["4","@"],s:["5"],t:["7"],b:["8"],g:["9","q"],
     m:["rn"],w:["vv"],d:["cl"],q:["g"],n:["m"],u:["v"],c:["e"]};
-  var COMBO = ["login","secure","account","verify","support","portal","online","update","billing","service","pay","mail","web","app"];
-  var TLDS = ["com","net","org","co","io","info","online","site","app","biz","us","info"];
+  var COMBO = ["login","secure","account","verify","support","portal","online","update","billing","service","pay","mail","web","app","refund","tax"];
+  var TLDS = ["com","net","org","co","io","info","online","site","app","biz","us","xyz"];
+  // registries the public cannot register in: attackers use open TLDs instead
+  var RESTRICT = /(^|\.)(gov|edu|mil|ac|nhs|police|mod|sch|parliament|gc|int)(\.|$)/;
 
   function sev(label){ // base severity 0-1 by technique family
     return ({homoglyph:.95,transposition:.6,replacement:.7,omission:.65,insertion:.55,repetition:.5,"tld-swap":.6,combosquat:.75,hyphenation:.55})[label]||.5;
@@ -156,12 +159,14 @@
 
   function gen(p){
     var out={}, name=p.name, tld=p.tld, i, c, t;
+    var restricted=RESTRICT.test(tld), openTld=restricted?"com":tld;
+    var tlds=TLDS.slice(); if(restricted) tlds.push("co.uk","org.uk","uk");
     function add(label, cand, technique){ // cand is the full domain
       if(!cand || cand===name+"."+tld) return;
       if(!/^[a-z0-9][a-z0-9-]*\.[a-z.]{2,}$/.test(cand)) return;
       if(!out[cand] || sev(technique)>sev(out[cand].technique)) out[cand]={technique:technique, label:label};
     }
-    var full=function(n,t){return n+"."+(t||tld);};
+    var full=function(n,t){return n+"."+(t||openTld);};
     // omission
     for(i=0;i<name.length;i++) add("om", full(name.slice(0,i)+name.slice(i+1)), "omission");
     // repetition
@@ -179,7 +184,7 @@
       add("hg", full(name.slice(0,i)+sub+name.slice(i+1)), "homoglyph");
     }}
     // tld swap
-    for(i=0;i<TLDS.length;i++) add("tld", full(name, TLDS[i]), "tld-swap");
+    for(i=0;i<tlds.length;i++) add("tld", full(name, tlds[i]), "tld-swap");
     // combosquat + hyphenation
     for(i=0;i<COMBO.length;i++){ t=COMBO[i];
       add("cs", full(name+t), "combosquat");
@@ -233,6 +238,7 @@
     var bar=document.getElementById("sBar"); bar.style.width=exposure+"%";
     bar.style.background = exposure>=70?"var(--hi)":exposure>=45?"var(--md)":"var(--lo)";
     document.getElementById("out").style.display="block";
+    document.getElementById("rnote").style.display = RESTRICT.test(p.tld)?"block":"none";
     state.filter="all";
     [].forEach.call(document.querySelectorAll(".chip"),function(c){c.classList.toggle("on",c.dataset.f==="all");});
     render();
