@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrated Primary Health Care Data Hub · SignalBastion (Demo)</title>
+<meta name="description" content="A SignalBastion demo: an integrated primary health care information dashboard combining facility reporting, immunisation, TB and medicines stock data, with data-quality checks and automated alerts. Runs in the browser on sample data.">
+<style>
+  :root{
+    --ink:#0E1A2E; --muted:#5F6B7C; --line:#DEE3E9; --bg:#F1F4F7; --card:#fff;
+    --teal:#00757B; --teal-d:#005b60; --teal-bg:#E6F2F2;
+    --s1:#257de0; --s2:#f47230; --grid:#E8ECF0; --target:#5F6B7C;
+    --q0:#F1F3F5; --q1:#cfe2f8; --q2:#7fb0ec; --q3:#257de0; --q4:#164f91;
+    --bad:#B42318; --bad-bg:#FEF3F2; --warn:#B54708; --warn-bg:#FFFAEB; --ok:#067647; --ok-bg:#ECFDF3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  a{color:var(--teal)}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 56px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:20px}
+  .logo span{color:var(--teal)}
+  .pill{font-size:12px;font-weight:700;color:var(--teal-d);background:var(--teal-bg);border:1px solid #cfe6e6;padding:3px 9px;border-radius:999px}
+  .sample{font-size:12px;font-weight:700;color:var(--warn);background:var(--warn-bg);border:1px solid #fedf89;padding:3px 9px;border-radius:999px}
+  h1{font-size:28px;line-height:1.2;margin:20px 0 6px}
+  h2{font-size:17px;margin:0 0 4px}
+  .lede{color:var(--muted);margin:0 0 16px;max-width:82ch}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+  .bar label{font-size:13px;color:var(--muted);font-weight:600}
+  select{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .tile b{display:block;font-size:23px;line-height:1.15}
+  .tile small{color:var(--muted);font-size:12px;display:block}
+  .tile .t{font-size:11.5px;font-weight:700;margin-top:3px}
+  .t.ok{color:var(--ok)} .t.warn{color:var(--warn)} .t.bad{color:var(--bad)}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin:2px 0 6px;align-items:center}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+  .legend .dash{display:inline-block;width:16px;border-top:2px dashed var(--target);margin-right:6px;vertical-align:3px}
+  .chartbox{position:relative}
+  svg text{font-family:inherit}
+  .tip{position:fixed;pointer-events:none;background:#0E1A2E;color:#fff;font-size:12.5px;padding:7px 10px;border-radius:8px;display:none;z-index:20;max-width:300px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .st.ok{color:var(--ok);background:var(--ok-bg)} .st.warn{color:var(--warn);background:var(--warn-bg)} .st.bad{color:var(--bad);background:var(--bad-bg)}
+  .heat{display:grid;gap:3px;font-size:11.5px}
+  .heat .c{height:26px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .heat .h{color:var(--muted);font-weight:700;text-align:center}
+  .heat .r{color:var(--ink);display:flex;align-items:center;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .alerts{list-style:none;margin:0;padding:0}
+  .alerts li{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13.5px}
+  .alerts li.bad{border-left-color:var(--bad)} .alerts li.warn{border-left-color:var(--warn)}
+  .alerts b{display:block;margin-bottom:2px}
+  .pipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;font-size:12.5px}
+  .pipe span{background:#f4f6f8;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:600}
+  .pipe span.hub{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .pipe em{color:var(--muted);font-style:normal}
+  .tabs{display:flex;gap:6px;margin:0 0 8px}
+  .tab{font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;cursor:pointer}
+  .tab.on{border-color:var(--teal);color:var(--teal-d);background:var(--teal-bg);font-weight:700}
+  .note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;padding:14px 16px;margin:18px 0;font-size:14px}
+  footer{margin-top:26px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:980px){.tiles{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Signal<span>Bastion</span></div>
+    <span class="pill">Demo · Integrated PHC data hub</span>
+    <span class="sample">Sample data · fictional districts</span>
+  </header>
+
+  <h1>Integrated primary health care data hub</h1>
+  <p class="lede">One place where provincial and district health managers see primary health care performance, built by joining facility reports, the immunisation registry, the TB register and medicines stock data into a single validated store. It shows coverage against targets, reporting quality, and automatic alerts that point managers to where action is needed. Everything runs in your browser on generated sample data for fictional districts; nothing is sent anywhere.</p>
+
+  <div class="bar">
+    <label for="dist">District</label>
+    <select id="dist"></select>
+    <label for="ind">Indicator</label>
+    <select id="ind"></select>
+    <span class="sub" style="margin:0">Period: last 12 months · sample data</span>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="cols">
+    <div class="card">
+      <h2 id="cmpTitle">District comparison</h2>
+      <p class="sub">Latest quarter, all districts. Hover a bar for details.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>District value</span><span><span class="dash"></span>Target</span></div>
+      <div class="chartbox"><svg id="cmp" width="100%" height="260" role="img" aria-label="District comparison bar chart"></svg></div>
+    </div>
+    <div class="card">
+      <h2 id="trTitle">Monthly trend</h2>
+      <p class="sub">Selected district against the provincial average. Hover for monthly values.</p>
+      <div class="legend" id="trLegend"></div>
+      <div class="chartbox"><svg id="trend" width="100%" height="260" role="img" aria-label="Monthly trend line chart"></svg></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Automatic alerts</h2>
+      <p class="sub">Rules run on every data refresh and flag where a manager should look first.</p>
+      <ul class="alerts" id="alerts"></ul>
+    </div>
+    <div class="card">
+      <h2>Reporting completeness by facility</h2>
+      <p class="sub" id="heatSub">Share of expected monthly reports received on time. Darker means more complete.</p>
+      <div class="heat" id="heat"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Data integration and quality</h2>
+    <p class="sub">How the separate programme systems feed one validated data store, and what the validation checks caught on the last run.</p>
+    <div class="pipe"><span>Facility monthly reports</span><span>Immunisation registry</span><span>TB register</span><span>Medicines stock (LMIS)</span><em>→ extract · clean · match facility IDs · validate →</em><span class="hub">Integrated PHC data store</span><em>→</em><span>Dashboards · alerts · open data</span></div>
+    <div class="tabs" id="dqTabs"><span class="tab on" data-v="src">Source systems</span><span class="tab" data-v="chk">Validation checks</span></div>
+    <div id="dq"></div>
+  </div>
+
+  <div class="note">
+    <b>What this demo does and doesn't do.</b> All districts, facilities and figures are generated sample data and do not describe any real place. A real deployment would connect to the health department's own systems, such as DHIS2 facility reporting, immunisation and TB registers and the logistics system, through scheduled pipelines with role-based access, audit logs and data-protection controls for any patient-level data. Indicators, targets and alert rules would be agreed with the programme team.
+  </div>
+
+  <footer>
+    <b>SignalBastion</b> — cybersecurity &amp; data engineering. This is a demonstration built for evaluation; it collects no data and makes no guarantees.
+    <a href="https://signalbastion.org">signalbastion.org</a>
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+  "use strict";
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  var tip=$("tip");
+  function showTip(e,h){tip.innerHTML=h;tip.style.display="block";var x=e.clientX+14,y=e.clientY+14;if(x+tip.offsetWidth>window.innerWidth-8)x=e.clientX-tip.offsetWidth-14;tip.style.left=x+"px";tip.style.top=y+"px";}
+  function hideTip(){tip.style.display="none";}
+
+  var DISTRICTS=["District A","District B","District C","District D","District E","District F","District G","District H"];
+  var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var IND=[
+    {k:"penta3",n:"Penta-3 vaccination coverage",u:"%",target:90,base:84,spread:14,desc:"Children under 1 who received the third dose of pentavalent vaccine"},
+    {k:"anc4",n:"Antenatal care, 4+ visits",u:"%",target:60,base:52,spread:18,desc:"Pregnant women with at least four antenatal visits"},
+    {k:"sba",n:"Births with a skilled attendant",u:"%",target:80,base:72,spread:16,desc:"Deliveries attended by a doctor, nurse or midwife"},
+    {k:"tbref",n:"Presumptive TB cases referred",u:"%",target:85,base:76,spread:16,desc:"People with TB symptoms referred for testing"},
+    {k:"report",n:"Facility reporting completeness",u:"%",target:95,base:88,spread:14,desc:"Expected monthly facility reports received on time"}
+  ];
+  function rng(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
+
+  // generate data: DATA[ind][district] = 12 monthly values
+  var DATA={}, r=rng(20271);
+  IND.forEach(function(ind,ii){
+    DATA[ind.k]={};
+    DISTRICTS.forEach(function(d,di){
+      var lvl=ind.base+(r()-0.5)*ind.spread, slope=(r()-0.35)*0.5, arr=[];
+      for(var m=0;m<12;m++){var v=lvl+slope*m+(r()-0.5)*4; if(ind.k==="penta3"&&di===3&&m>=9) v-=8+(m-9)*3; if(ind.k==="report"&&di===6&&m>=10) v-=11; arr.push(Math.max(20,Math.min(99,Math.round(v*10)/10)));}
+      DATA[ind.k][d]=arr;
+    });
+  });
+  function q(arr){return Math.round((arr[9]+arr[10]+arr[11])/3*10)/10;}
+  function prov(k){var out=[];for(var m=0;m<12;m++){var s=0;DISTRICTS.forEach(function(d){s+=DATA[k][d][m];});out.push(Math.round(s/DISTRICTS.length*10)/10);}return out;}
+
+  var state={dist:"All districts",ind:"penta3"};
+  $("dist").innerHTML=["All districts"].concat(DISTRICTS).map(function(d){return '<option>'+d+'</option>';}).join("");
+  $("ind").innerHTML=IND.map(function(i){return '<option value="'+i.k+'">'+i.n+'</option>';}).join("");
+
+  function series(k){return state.dist==="All districts"?prov(k):DATA[k][state.dist];}
+  function band(v,t){return v>=t?"ok":v>=t-10?"warn":"bad";}
+
+  function drawTiles(){
+    var facs=state.dist==="All districts"?412:[58,47,61,44,52,49,55,46][DISTRICTS.indexOf(state.dist)];
+    var html='<div class="tile"><b>'+facs+'</b><small>PHC facilities in scope</small><div class="t" style="color:var(--muted)">'+(state.dist==="All districts"?"8 districts":state.dist)+'</div></div>';
+    IND.forEach(function(ind){var v=q(series(ind.k)),b=band(v,ind.target);
+      html+='<div class="tile"><b>'+v.toFixed(0)+'%</b><small>'+esc(ind.n)+'</small><div class="t '+b+'">'+(b==="ok"?"On target":"Target "+ind.target+"%")+'</div></div>';});
+    $("tiles").innerHTML=html;
+  }
+
+  function drawCmp(){
+    var ind=IND.filter(function(i){return i.k===state.ind;})[0];
+    $("cmpTitle").textContent=ind.n+" by district";
+    var svg=$("cmp"),W=svg.parentNode.clientWidth||520,H=260,m={l:34,r:10,t:12,b:40};
+    svg.setAttribute("viewBox","0 0 "+W+" "+H);
+    var vals=DISTRICTS.map(function(d){return q(DATA[ind.k][d]);});
+    var y=function(v){return m.t+(H-m.t-m.b)*(1-v/100);};
+    var bw=(W-m.l-m.r)/DISTRICTS.length, out="";
+    for(var g=0;g<=100;g+=25){out+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--grid)"/><text x="'+(m.l-6)+'" y="'+(y(g)+4)+'" font-size="11" fill="#5F6B7C" text-anchor="end">'+g+'</text>';}
+    vals.forEach(function(v,i){
+      var x=m.l+i*bw+bw*0.18,w=bw*0.64,top=y(v),h=y(0)-top,rr=Math.min(4,w/2);
+      var sel=state.dist===DISTRICTS[i];
+      out+='<path d="M'+x+','+y(0)+' V'+(top+rr)+' Q'+x+','+top+' '+(x+rr)+','+top+' H'+(x+w-rr)+' Q'+(x+w)+','+top+' '+(x+w)+','+(top+rr)+' V'+y(0)+' Z" fill="var(--s1)" opacity="'+(state.dist==="All districts"||sel?1:0.35)+'"/>';
+      out+='<text x="'+(x+w/2)+'" y="'+(top-5)+'" font-size="11" fill="#0E1A2E" text-anchor="middle" font-weight="'+(sel?700:400)+'">'+v.toFixed(0)+'</text>';
+      out+='<text x="'+(x+w/2)+'" y="'+(H-22)+'" font-size="11" fill="#5F6B7C" text-anchor="middle">'+DISTRICTS[i].replace("District ","")+'</text>';
+      out+='<rect class="hit" data-i="'+i+'" x="'+(m.l+i*bw)+'" y="'+m.t+'" width="'+bw+'" height="'+(H-m.t-m.b)+'" fill="transparent"/>';
+    });
+    out+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(ind.target)+'" y2="'+y(ind.target)+'" stroke="var(--target)" stroke-width="2" stroke-dasharray="6 4"/>';
+    out+='<text x="'+(W-m.r)+'" y="'+(y(ind.target)-5)+'" font-size="11" fill="#5F6B7C" text-anchor="end">Target '+ind.target+'%</text>';
+    out+='<text x="'+((W+m.l)/2)+'" y="'+(H-4)+'" font-size="11" fill="#5F6B7C" text-anchor="middle">District</text>';
+    svg.innerHTML=out;
+    [].forEach.call(svg.querySelectorAll(".hit"),function(h){
+      h.onmousemove=function(e){var i=+h.dataset.i,v=vals[i];showTip(e,'<b>'+DISTRICTS[i]+'</b><br>'+esc(ind.n)+': '+v.toFixed(1)+'%<br>Target '+ind.target+'% · '+(v>=ind.target?"on target":(ind.target-v).toFixed(1)+" points below"));};
+      h.onmouseleave=hideTip; h.onclick=function(){state.dist=DISTRICTS[+h.dataset.i];$("dist").value=state.dist;draw();};
+    });
+  }
+
+  function drawTrend(){
+    var ind=IND.filter(function(i){return i.k===state.ind;})[0];
+    var a=series(ind.k), p=prov(ind.k), showBoth=state.dist!=="All districts";
+    $("trTitle").textContent=ind.n+", monthly";
+    $("trLegend").innerHTML=(showBoth?'<span><i style="background:var(--s1)"></i>'+state.dist+'</span><span><i style="background:var(--s2)"></i>Provincial average</span>':'<span><i style="background:var(--s1)"></i>Provincial average</span>')+'<span><span class="dash"></span>Target</span>';
+    var svg=$("trend"),W=svg.parentNode.clientWidth||520,H=260,m={l:34,r:14,t:12,b:28};
+    svg.setAttribute("viewBox","0 0 "+W+" "+H);
+    var all=(showBoth?a.concat(p):p).concat([ind.target]);
+    var lo=Math.max(0,Math.floor((Math.min.apply(null,all)-5)/10)*10), hi=Math.min(100,Math.ceil((Math.max.apply(null,all)+3)/10)*10);
+    var x=function(i){return m.l+(W-m.l-m.r)*i/11;}, y=function(v){return m.t+(H-m.t-m.b)*(1-(v-lo)/(hi-lo));};
+    var out="";
+    for(var g=lo;g<=hi;g+=10){out+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--grid)"/><text x="'+(m.l-6)+'" y="'+(y(g)+4)+'" font-size="11" fill="#5F6B7C" text-anchor="end">'+g+'</text>';}
+    MONTHS.forEach(function(mo,i){if(i%2===0) out+='<text x="'+x(i)+'" y="'+(H-8)+'" font-size="11" fill="#5F6B7C" text-anchor="middle">'+mo+'</text>';});
+    out+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(ind.target)+'" y2="'+y(ind.target)+'" stroke="var(--target)" stroke-width="2" stroke-dasharray="6 4"/>';
+    function line(arr,col){var d=arr.map(function(v,i){return (i?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1);}).join(" ");var s='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';arr.forEach(function(v,i){if(i===11) s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+col+'" stroke="#fff" stroke-width="2"/>';});return s;}
+    if(showBoth) out+=line(p,"var(--s2)");
+    out+=line(showBoth?a:p,"var(--s1)");
+    out+='<line id="xh" x1="0" x2="0" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#9AA5B1" stroke-width="1" visibility="hidden"/>';
+    out+='<rect id="trHit" x="'+m.l+'" y="'+m.t+'" width="'+(W-m.l-m.r)+'" height="'+(H-m.t-m.b)+'" fill="transparent"/>';
+    svg.innerHTML=out;
+    var hit=$("trHit"),xh=$("xh");
+    hit.onmousemove=function(e){var rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)*(W/rc.width),i=Math.max(0,Math.min(11,Math.round((px-m.l)/((W-m.l-m.r)/11))));
+      xh.setAttribute("x1",x(i));xh.setAttribute("x2",x(i));xh.setAttribute("visibility","visible");
+      showTip(e,'<b>'+MONTHS[i]+'</b><br>'+(showBoth?esc(state.dist)+': '+a[i].toFixed(1)+'%<br>':'')+'Provincial average: '+p[i].toFixed(1)+'%<br>Target: '+ind.target+'%');};
+    hit.onmouseleave=function(){xh.setAttribute("visibility","hidden");hideTip();};
+  }
+
+  function drawAlerts(){
+    var list=[];
+    DISTRICTS.forEach(function(d){
+      var pe=DATA.penta3[d], drop=pe[8]-pe[11];
+      if(drop>=8) list.push(["bad","Penta-3 coverage falling in "+d,"Down "+drop.toFixed(0)+" points since September. Check vaccine stock and outreach sessions; LMIS shows low pentavalent stock at 3 facilities."]);
+      var rp=DATA.report[d][11];
+      if(rp<85) list.push(["bad",d+": reporting completeness "+rp.toFixed(0)+"%","Several facilities missed the last reporting deadline, so other indicators for this district may be understated."]);
+      var anc=q(DATA.anc4[d]);
+      if(anc<45) list.push(["warn","Low antenatal care coverage in "+d,"ANC 4+ at "+anc.toFixed(0)+"% against a 60% target for the latest quarter."]);
+    });
+    list.push(["warn","Duplicate child records","37 possible duplicate children found when matching the immunisation registry to facility reports; queued for review."]);
+    if(state.dist!=="All districts") list=list.filter(function(a){return a[1].indexOf(state.dist)>-1||a[1].indexOf("Duplicate")>-1;});
+    if(!list.length) list.push(["warn","No alerts for "+state.dist,"All rules passed on the latest refresh."]);
+    $("alerts").innerHTML=list.slice(0,5).map(function(a){return '<li class="'+a[0]+'"><b>'+esc(a[1])+'</b>'+esc(a[2])+'</li>';}).join("");
+  }
+
+  function drawHeat(){
+    var d=state.dist==="All districts"?"District G":state.dist, rr=rng(DISTRICTS.indexOf(d)*97+5), facs=[];
+    for(var f=1;f<=7;f++) facs.push("BHU "+d.replace("District ","")+"-"+(f<10?"0":"")+f);
+    var base=DATA.report[d];
+    $("heatSub").textContent="Share of expected monthly reports received on time, "+d+", last 6 months. Darker means more complete.";
+    var cols="minmax(90px,1.4fr) repeat(6,minmax(0,1fr))";
+    var html='<div class="heat" style="grid-template-columns:'+cols+'"><div></div>'+MONTHS.slice(6).map(function(mo){return '<div class="h">'+mo+'</div>';}).join("");
+    facs.forEach(function(fn,fi){
+      html+='<div class="r">'+fn+'</div>';
+      for(var mo=6;mo<12;mo++){
+        var v=Math.max(0,Math.min(100,Math.round(base[mo]+(rr()-0.5)*18-(fi===4&&mo>=10?45:0))));
+        var lvl=v>=95?4:v>=85?3:v>=70?2:v>=50?1:0, col=["var(--q0)","var(--q1)","var(--q2)","var(--q3)","var(--q4)"][lvl];
+        html+='<div class="c" style="background:'+col+';color:'+(lvl>=3?"#fff":"#0E1A2E")+'" data-t="'+esc('<b>'+fn+' · '+MONTHS[mo]+'</b><br>'+v+'% of reports on time')+'">'+v+'</div>';
+      }
+    });
+    html+='</div><div class="legend" style="margin-top:8px"><span><i style="background:var(--q0);border:1px solid var(--line)"></i>&lt;50%</span><span><i style="background:var(--q1)"></i>50–69%</span><span><i style="background:var(--q2)"></i>70–84%</span><span><i style="background:var(--q3)"></i>85–94%</span><span><i style="background:var(--q4)"></i>95%+</span></div>';
+    $("heat").innerHTML=html;
+    [].forEach.call($("heat").querySelectorAll(".c"),function(c){c.onmousemove=function(e){showTip(e,c.dataset.t);};c.onmouseleave=hideTip;});
+  }
+
+  var SRC=[["Facility monthly reports (DHIS2)","Monthly + on submission","412 facilities · 4,944 reports","Today 06:00","ok","Synced"],["Immunisation registry","Nightly","1.28M child records","Today 02:15","ok","Synced"],["TB register","Weekly","18,406 cases","Mon 03:00","ok","Synced"],["Medicines stock (LMIS)","Daily","96 tracer items × 412 facilities","Yesterday 23:40","warn","3 facilities late"]];
+  var CHK=[["Facility IDs match the master facility list","All sources","99.6%","ok","17 unmatched IDs sent to data team"],["Reports within valid ranges","Facility reports","98.9%","ok","Out-of-range values flagged, not loaded"],["Doses given ≤ children registered","Immunisation","99.2%","warn","9 facilities over 100%: check denominators"],["Possible duplicate children","Immunisation","37 found","warn","Queued for manual review"],["Stock reported ≥ 0 and consistent with issues","LMIS","99.8%","ok","—"],["On-time reporting","Facility reports","91.4%","warn","Below 95% target in 2 districts"]];
+  function drawDQ(v){
+    $("dq").innerHTML=v==="src"?
+      '<table><thead><tr><th>Source system</th><th>Refresh</th><th>Volume</th><th>Last sync</th><th>Status</th></tr></thead><tbody>'+SRC.map(function(s){return '<tr><td><b>'+esc(s[0])+'</b></td><td>'+s[1]+'</td><td>'+s[2]+'</td><td>'+s[3]+'</td><td><span class="st '+s[4]+'">'+s[5]+'</span></td></tr>';}).join("")+'</tbody></table>':
+      '<table><thead><tr><th>Check</th><th>Applies to</th><th class="num">Result</th><th>Status</th><th>Action taken</th></tr></thead><tbody>'+CHK.map(function(c){return '<tr><td>'+esc(c[0])+'</td><td>'+c[1]+'</td><td class="num"><b>'+c[2]+'</b></td><td><span class="st '+c[3]+'">'+(c[3]==="ok"?"Pass":"Review")+'</span></td><td>'+esc(c[4])+'</td></tr>';}).join("")+'</tbody></table>';
+  }
+  [].forEach.call(document.querySelectorAll("#dqTabs .tab"),function(t){t.onclick=function(){[].forEach.call(document.querySelectorAll("#dqTabs .tab"),function(x){x.classList.remove("on");});t.classList.add("on");drawDQ(t.dataset.v);};});
+
+  function draw(){drawTiles();drawCmp();drawTrend();drawAlerts();drawHeat();}
+  $("dist").onchange=function(){state.dist=this.value;draw();};
+  $("ind").onchange=function(){state.ind=this.value;drawCmp();drawTrend();};
+  var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){drawCmp();drawTrend();},120);});
+  draw(); drawDQ("src");
+})();
+</script>
+</body>
+</html>
