@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Government CIRT Incident Console · SignalBastion (Demo)</title>
+<meta name="description" content="A SignalBastion demo: a government CIRT console for incident reporting, registration, classification, severity, case management, response coordination, advisories and build-operate-transfer readiness. Runs in the browser on sample data.">
+<style>
+  :root{
+    --ink:#0E1A2E; --muted:#5F6B7C; --line:#DEE3E9; --bg:#F1F4F7; --card:#fff;
+    --teal:#00757B; --teal-d:#005b60; --teal-bg:#E6F2F2;
+    --bar:#257de0; --grid:#E8ECF0;
+    --p1:#B42318; --p1-bg:#FEF3F2; --p2:#B54708; --p2-bg:#FFFAEB; --p3:#175CD3; --p3-bg:#EFF8FF; --p4:#067647; --p4-bg:#ECFDF3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  a{color:var(--teal)}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 56px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:20px}
+  .logo span{color:var(--teal)}
+  .pill{font-size:12px;font-weight:700;color:var(--teal-d);background:var(--teal-bg);border:1px solid #cfe6e6;padding:3px 9px;border-radius:999px}
+  .sample{font-size:12px;font-weight:700;color:var(--p2);background:var(--p2-bg);border:1px solid #fedf89;padding:3px 9px;border-radius:999px}
+  .who{margin-left:auto;font-size:13px;color:var(--muted)}
+  h1{font-size:28px;line-height:1.2;margin:20px 0 6px}
+  h2{font-size:17px;margin:0 0 4px}
+  .lede{color:var(--muted);margin:0 0 18px;max-width:82ch}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .nav button{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+  .nav button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .tile b{display:block;font-size:25px;line-height:1.15}
+  .tile small{color:var(--muted);font-size:12.5px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+  button{cursor:pointer;border:0;border-radius:8px;font-weight:700;font-size:13.5px;padding:8px 13px;font-family:inherit}
+  .primary{background:var(--teal);color:#fff}
+  .primary:hover{background:var(--teal-d)}
+  .ghost{background:#eef2f5;color:var(--ink)}
+  .mini{padding:5px 9px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f7f9fa}
+  tbody tr.on{background:var(--teal-bg)}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  .sev{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .sev.P1{color:var(--p1);background:var(--p1-bg)} .sev.P2{color:var(--p2);background:var(--p2-bg)} .sev.P3{color:var(--p3);background:var(--p3-bg)} .sev.P4{color:var(--p4);background:var(--p4-bg)}
+  .tlp{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:4px;background:#000;letter-spacing:.3px}
+  .tlp.red{color:#FF2B2B} .tlp.amber{color:#FFC000} .tlp.green{color:#33FF00} .tlp.clear{color:#fff}
+  .status{font-size:12px;font-weight:600;color:var(--ink);background:#eef2f5;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .chip{font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;cursor:pointer}
+  .chip.on{border-color:var(--teal);color:var(--teal-d);background:var(--teal-bg);font-weight:700}
+  .kv{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;font-size:13.5px;margin:10px 0}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .flow{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
+  .flow span{font-size:12px;padding:4px 9px;border-radius:999px;background:#f1f3f5;color:var(--muted)}
+  .flow span.done{background:var(--teal-bg);color:var(--teal-d)}
+  .flow span.cur{background:var(--teal);color:#fff;font-weight:700}
+  .box{background:#f7f9fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13.5px}
+  .box h4{margin:0 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .log{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+  .log li{position:relative;padding:2px 0 7px 14px}
+  .log li:before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--teal)}
+  .log .t{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--muted);margin-right:6px}
+  label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+  input[type=text],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:90px;resize:vertical}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .matrix{border-collapse:separate;border-spacing:4px;width:auto;margin-top:6px}
+  .matrix td,.matrix th{border:0;text-align:center;padding:7px 10px;border-radius:6px;font-size:12.5px}
+  .matrix th{background:none;text-transform:none;letter-spacing:0;color:var(--muted)}
+  .matrix td.hl{outline:2px solid var(--ink)}
+  .suggest{border:1px dashed var(--teal);background:var(--teal-bg);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13.5px}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5}
+  .bars .row{display:grid;grid-template-columns:180px minmax(0,1fr) 34px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+  .bars .track{height:16px;background:#f4f6f8;border-radius:4px}
+  .bars .fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+  .bars .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .mile{display:grid;grid-template-columns:70px minmax(0,1fr) 110px;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:start}
+  .mile .m{font-weight:800;color:var(--teal-d)}
+  .ms{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;text-align:center}
+  .ms.done{color:var(--p4);background:var(--p4-bg)} .ms.now{color:var(--p3);background:var(--p3-bg)} .ms.next{color:var(--muted);background:#f1f3f5}
+  .prog{height:10px;background:#eef2f5;border-radius:999px;overflow:hidden;margin:6px 0 12px}
+  .prog i{display:block;height:100%;background:var(--teal)}
+  .tip{position:fixed;pointer-events:none;background:#0E1A2E;color:#fff;font-size:12.5px;padding:7px 10px;border-radius:8px;display:none;z-index:20;max-width:300px}
+  .note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;padding:14px 16px;margin:18px 0;font-size:14px}
+  .hidden{display:none}
+  footer{margin-top:26px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:900px){.cols,.two{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Signal<span>Bastion</span></div>
+    <span class="pill">Demo · Government CIRT console</span>
+    <span class="sample">Sample data</span>
+    <span class="who">Government CIRT of a fictional island state · duty analyst view</span>
+  </header>
+
+  <h1>Government CIRT — incident handling console</h1>
+  <p class="lede">How a newly established government Cyber Incident Response Team would take in reports, register and classify incidents, set severity, manage each case to closure, coordinate with agencies and partners, and publish advisories. It also tracks the build-operate-transfer plan, from initial operating capability to handover. Everything runs in your browser on sample data; nothing is sent anywhere.</p>
+
+  <div class="nav" id="nav">
+    <button class="on" data-v="ops">Operations</button>
+    <button data-v="report">Report an incident</button>
+    <button data-v="sev">Classification &amp; severity</button>
+    <button data-v="dbot">Build-operate-transfer plan</button>
+  </div>
+
+  <!-- OPERATIONS -->
+  <section id="v-ops">
+    <div class="tiles">
+      <div class="tile"><b id="kOpen">0</b><small>Open cases</small></div>
+      <div class="tile"><b id="kP1">0</b><small>Priority 1–2 open</small></div>
+      <div class="tile"><b>18 min</b><small>Median time to triage (30 days)</small></div>
+      <div class="tile"><b>94%</b><small>Cases triaged within target time</small></div>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h2>Case register</h2>
+        <p class="sub">Every report gets a case number and moves through a fixed workflow. Click a case to open it.</p>
+        <div class="filters" id="filters"></div>
+        <table>
+          <thead><tr><th>Case</th><th>Summary</th><th>Priority</th><th>TLP</th><th>Status</th></tr></thead>
+          <tbody id="reg"></tbody>
+        </table>
+      </div>
+      <div class="card" id="detail"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Incidents by category, last 90 days</h2>
+      <p class="sub">Categories follow a common reference taxonomy for incident classification, so figures can be compared with regional and international partners.</p>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="v-report" class="hidden">
+    <div class="cols">
+      <div class="card">
+        <h2>Report a cybersecurity incident</h2>
+        <p class="sub">The intake form a government agency, business or member of the public would use. In this demo nothing leaves your browser: submitting just creates a sample case in the register.</p>
+        <div class="two">
+          <div><label for="fOrg">Reporting organisation</label>
+            <select id="fOrg"><option>Ministry of Finance (fictional)</option><option>Ministry of Health (fictional)</option><option>Inland Revenue Department (fictional)</option><option>National Utilities Company (fictional)</option><option>Private business</option><option>Member of the public</option></select></div>
+          <div><label for="fType">What happened? (best guess)</label>
+            <select id="fType"><option value="">Not sure</option><option value="fraud">Phishing or scam message</option><option value="malicious">Malware or ransomware</option><option value="intrusion">Account or system compromised</option><option value="availability">Website or service down</option><option value="infocontent">Data leaked or exposed</option><option value="vulnerable">Vulnerability found</option></select></div>
+        </div>
+        <label for="fDesc">Describe what you saw</label>
+        <textarea id="fDesc" placeholder="e.g. Several staff received an email pretending to be from the Treasury asking them to log in to view a payment. Two people entered their passwords."></textarea>
+        <div class="two">
+          <div><label for="fImpact">How many people or systems are affected?</label>
+            <select id="fImpact"><option value="3">Critical: national service or many agencies</option><option value="2">High: a whole agency or key system</option><option value="1" selected>Medium: a team or several accounts</option><option value="0">Low: one person or device</option></select></div>
+          <div><label for="fUrg">Is it still happening?</label>
+            <select id="fUrg"><option value="3">Yes, and spreading</option><option value="2">Yes, ongoing</option><option value="1" selected>Stopped, but data or access may be at risk</option><option value="0">Over, reporting for the record</option></select></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:8px"><button class="primary" id="fSubmit">Submit report</button><button class="ghost" id="fFill">Fill with an example</button></div>
+      </div>
+      <div class="card">
+        <h2>What happens next</h2>
+        <p class="sub">The console suggests a classification and priority as you type, which the duty analyst confirms or changes.</p>
+        <div class="suggest" id="suggest">Start describing the incident to see a suggested classification.</div>
+        <div class="box"><h4>Standard steps for every report</h4>
+          <ol style="margin:0;padding-left:20px">
+            <li>Acknowledge the reporter with a case number.</li>
+            <li>Triage: confirm category, priority and information-sharing level (TLP).</li>
+            <li>Assign an analyst and notify the affected agency's IT contact.</li>
+            <li>Contain, investigate and coordinate with service providers or partners.</li>
+            <li>Resolve, record lessons learned and, where useful, publish an advisory.</li>
+          </ol></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEVERITY -->
+  <section id="v-sev" class="hidden">
+    <div class="cols">
+      <div class="card">
+        <h2>Priority matrix</h2>
+        <p class="sub">Priority comes from impact and urgency, so every analyst rates incidents the same way. Pick a cell to see the response targets.</p>
+        <table class="matrix" id="matrix"></table>
+        <div class="box" id="sevInfo"></div>
+      </div>
+      <div class="card">
+        <h2>Incident categories</h2>
+        <p class="sub">Based on a widely used reference taxonomy for CSIRT incident classification.</p>
+        <table><thead><tr><th>Category</th><th>Examples</th></tr></thead><tbody id="tax"></tbody></table>
+        <div class="box"><h4>Traffic Light Protocol (TLP) for sharing</h4>
+          <span class="tlp red">TLP:RED</span> named recipients only ·
+          <span class="tlp amber">TLP:AMBER</span> recipient's organisation, need to know ·
+          <span class="tlp green">TLP:GREEN</span> the wider community ·
+          <span class="tlp clear">TLP:CLEAR</span> public</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DBOT -->
+  <section id="v-dbot" class="hidden">
+    <div class="card">
+      <h2>Design – build – operate – transfer: 12-month plan</h2>
+      <p class="sub">An illustrative plan: initial operating capability by month 3, supervised government-led operations from month 9, full handover by month 12.</p>
+      <div style="font-size:13px;color:var(--muted)">Sample progress: month 4 of 12</div>
+      <div class="prog"><i style="width:33%"></i></div>
+      <div id="miles"></div>
+    </div>
+  </section>
+
+  <div class="note">
+    <b>What this demo does and doesn't do.</b> Agencies, cases and figures are sample data for a fictional country, and the classification suggestions use simple local keyword rules. A real deployment would run on a secured case-management platform with role-based access, an audit trail, encrypted reporting channels and integrations with monitoring tools, and would be configured with the government's own agencies, contacts and procedures. Response targets shown are examples to be agreed with the client.
+  </div>
+
+  <footer>
+    <b>SignalBastion</b> — cybersecurity &amp; data engineering. This is a demonstration built for evaluation; it collects no data and makes no guarantees.
+    <a href="https://signalbastion.org">signalbastion.org</a>
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+  "use strict";
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+  var TAX=[
+    ["fraud","Fraud","Phishing, impersonation, invoice and payment scams"],
+    ["malicious","Malicious code","Ransomware, trojans, infected devices"],
+    ["intrusion","Intrusions","Compromised accounts or systems, unauthorised access"],
+    ["attempt","Intrusion attempts","Brute force, exploitation attempts"],
+    ["availability","Availability","Denial of service, outages caused by attack"],
+    ["infocontent","Information content security","Data leaks, unauthorised disclosure or modification"],
+    ["gathering","Information gathering","Scanning, sniffing, social engineering"],
+    ["abusive","Abusive content","Spam, harmful content"],
+    ["vulnerable","Vulnerable","Exposed or unpatched systems, weak configurations"],
+    ["other","Other","Anything not covered above"]
+  ];
+  var TAXN={}; TAX.forEach(function(t){TAXN[t[0]]=t[1];});
+  var IMPACT=["Low","Medium","High","Critical"], URG=["Low","Medium","High","Critical"];
+  // priority = based on impact + urgency score
+  function prio(i,u){var s=i+u; return s>=5?"P1":s>=3?"P2":s>=2?"P3":"P4";}
+  var TARGETS={P1:["15 minutes","Continuous until contained","Head of CIRT and agency leadership immediately"],P2:["1 hour","Within 4 hours","Agency IT lead within 1 hour"],P3:["4 hours","Within 2 working days","Agency IT contact same day"],P4:["1 working day","Within 5 working days","Reporter by email"]};
+  var FLOW=["New","Triaged","In progress","Resolved","Closed"];
+
+  var CASES=[
+    {id:"CIRT-2027-0142",title:"Treasury-themed phishing harvesting staff passwords",org:"Ministry of Finance (fictional)",cat:"fraud",i:2,u:2,tlp:"amber",status:"In progress",analyst:"A. Joseph",
+     log:[["08:12","Report received from ministry IT: 40+ staff got a 'payment notification' email"],["08:20","Triaged as P2; lookalike domain and credential page identified"],["08:31","Domain reported to registrar and hosting provider for takedown"],["08:45","Ministry advised to reset 3 affected accounts and block the sender domain"],["09:30","Indicators shared with all agency IT contacts (TLP:AMBER)"]],
+     next:["Confirm takedown of the phishing page","Check sign-in logs for the 3 accounts for misuse","Publish a public scam warning if the campaign targets citizens"]},
+    {id:"CIRT-2027-0141",title:"Ransomware on a district clinic file server",org:"Ministry of Health (fictional)",cat:"malicious",i:3,u:3,tlp:"red",status:"In progress",analyst:"M. Charles",
+     log:[["02:05","Clinic reports files renamed and a ransom note on the shared drive"],["02:12","Triaged P1; Head of CIRT and ministry leadership notified"],["02:25","Server and two connected PCs isolated from the network"],["03:40","Backups confirmed intact from the previous evening"],["06:10","Restoration started; forensic copy of server taken first"]],
+     next:["Identify the initial access route before reconnecting","Reset all clinic domain credentials","Report to data protection authority if patient data was accessed"]},
+    {id:"CIRT-2027-0139",title:"Tax portal slow under heavy automated traffic",org:"Inland Revenue Department (fictional)",cat:"availability",i:2,u:1,tlp:"green",status:"Resolved",analyst:"A. Joseph",
+     log:[["11:00","Portal response times rose during filing week"],["11:15","Traffic analysis showed one network sending most requests"],["11:40","Rate limiting applied with hosting provider"],["12:30","Performance back to normal; monitoring continued"]],
+     next:["Agree permanent rate-limiting rules with the provider","Close after 48 hours with no recurrence"]},
+    {id:"CIRT-2027-0137",title:"Outdated content management system on agency website",org:"National Utilities Company (fictional)",cat:"vulnerable",i:1,u:0,tlp:"amber",status:"Triaged",analyst:"Unassigned",
+     log:[["14:20","Routine scan found a website running a version with known flaws"],["14:35","Triaged P4; owner notified with patch guidance"]],
+     next:["Confirm the update has been applied","Re-scan the site"]},
+    {id:"CIRT-2027-0136",title:"Citizen reports fake 'customs fee' text messages",org:"Member of the public",cat:"fraud",i:1,u:1,tlp:"clear",status:"Closed",analyst:"M. Charles",
+     log:[["09:10","Report via public form with screenshot of the message"],["09:25","Triaged P3; link domain blocked on government networks"],["10:00","Public advisory published on the CIRT website"],["16:00","Closed; added to the scam trends report"]],
+     next:[]},
+    {id:"CIRT-2027-0143",title:"Suspicious sign-ins to a senior official's mailbox",org:"Ministry of Finance (fictional)",cat:"intrusion",i:2,u:2,tlp:"red",status:"New",analyst:"Unassigned",
+     log:[["10:02","Mail provider alert: sign-ins from two countries within an hour"]],
+     next:["Triage and confirm with the account holder","Revoke sessions and reset credentials if not recognised"]}
+  ];
+  var CATCOUNT={fraud:41,malicious:12,intrusion:17,attempt:23,availability:6,infocontent:5,gathering:14,abusive:9,vulnerable:19,other:3};
+  var state={sel:0,filter:"Open",seq:144};
+
+  function sevBadge(c){var p=prio(c.i,c.u);return '<span class="sev '+p+'">'+p+'</span>';}
+  function tlpBadge(t){return '<span class="tlp '+t+'">TLP:'+t.toUpperCase()+'</span>';}
+  function isOpen(c){return c.status!=="Resolved"&&c.status!=="Closed";}
+
+  function drawKPIs(){
+    $("kOpen").textContent=CASES.filter(isOpen).length;
+    $("kP1").textContent=CASES.filter(function(c){var p=prio(c.i,c.u);return isOpen(c)&&(p==="P1"||p==="P2");}).length;
+  }
+  function drawFilters(){
+    $("filters").innerHTML=["Open","All"].concat(FLOW).map(function(f){return '<span class="chip'+(state.filter===f?" on":"")+'" data-f="'+f+'">'+f+'</span>';}).join("");
+    [].forEach.call($("filters").querySelectorAll(".chip"),function(ch){ch.onclick=function(){state.filter=ch.dataset.f;drawFilters();drawReg();};});
+  }
+  function visible(){return CASES.map(function(c,i){return [c,i];}).filter(function(p){var c=p[0];return state.filter==="All"||(state.filter==="Open"?isOpen(c):c.status===state.filter);});}
+  function drawReg(){
+    var rows=visible();
+    $("reg").innerHTML=rows.length?rows.map(function(p){var c=p[0],i=p[1];return '<tr data-i="'+i+'" class="'+(i===state.sel?"on":"")+'"><td class="mono">'+c.id+'</td><td>'+esc(c.title)+'<div style="font-size:12px;color:#5F6B7C">'+esc(c.org)+'</div></td><td>'+sevBadge(c)+'</td><td>'+tlpBadge(c.tlp)+'</td><td><span class="status">'+c.status+'</span></td></tr>';}).join(""):'<tr><td colspan="5" style="color:#5F6B7C">No cases in this view.</td></tr>';
+    [].forEach.call($("reg").querySelectorAll("tr[data-i]"),function(tr){tr.onclick=function(){state.sel=+tr.dataset.i;drawReg();drawDetail();};});
+  }
+  function now(){var d=new Date();return (d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes();}
+  function drawDetail(){
+    var c=CASES[state.sel], p=prio(c.i,c.u), idx=FLOW.indexOf(c.status);
+    $("detail").innerHTML=
+      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="mono">'+c.id+'</span><span>'+sevBadge(c)+' '+tlpBadge(c.tlp)+'</span></div>'+
+      '<h2 style="margin-top:6px">'+esc(c.title)+'</h2>'+
+      '<div class="flow">'+FLOW.map(function(f,i){return '<span class="'+(i<idx?"done":i===idx?"cur":"")+'">'+f+'</span>';}).join("")+'</div>'+
+      '<div class="kv"><div>Reported by</div><div>'+esc(c.org)+'</div><div>Category</div><div>'+TAXN[c.cat]+'</div><div>Impact / urgency</div><div>'+IMPACT[c.i]+' / '+URG[c.u]+' → '+p+'</div><div>Triage target</div><div>'+TARGETS[p][0]+'</div><div>Analyst</div><div>'+esc(c.analyst)+'</div></div>'+
+      '<div class="box"><h4>Case log</h4><ul class="log">'+c.log.map(function(l){return '<li><span class="t">'+l[0]+'</span>'+esc(l[1])+'</li>';}).join("")+'</ul>'+
+        '<div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="noteIn" placeholder="Add a log entry"><button class="ghost mini" id="noteAdd">Add</button></div></div>'+
+      (c.next.length?'<div class="box"><h4>Next actions</h4><ol style="margin:0;padding-left:20px">'+c.next.map(function(n){return '<li>'+esc(n)+'</li>';}).join("")+'</ol></div>':'')+
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+
+        (idx<FLOW.length-1?'<button class="primary mini" id="adv">Move to “'+FLOW[idx+1]+'”</button>':'')+
+        (c.analyst==="Unassigned"?'<button class="ghost mini" id="assign">Assign to me</button>':'')+
+        '<button class="ghost mini" id="advis">Draft public advisory</button></div>'+
+      '<div id="advOut"></div>';
+    var adv=$("adv"); if(adv) adv.onclick=function(){c.status=FLOW[idx+1];c.log.push([now(),"Status changed to "+c.status+" by duty analyst"]);refresh();};
+    var asg=$("assign"); if(asg) asg.onclick=function(){c.analyst="Duty analyst (you)";c.log.push([now(),"Case assigned to duty analyst"]);refresh();};
+    $("noteAdd").onclick=function(){var v=$("noteIn").value.trim();if(v){c.log.push([now(),v]);drawDetail();}};
+    $("advis").onclick=function(){
+      var out;
+      if(c.tlp==="red"||c.tlp==="amber"){out='<div class="box"><h4>Advisory not drafted</h4>This case is marked '+tlpBadge(c.tlp)+', so details can\'t be published. Lower the sharing level after review, or share indicators with agencies under TLP:AMBER instead.</div>';}
+      else{out='<div class="box"><h4>Draft advisory · TLP:CLEAR</h4><pre>'+esc(advisory(c))+'</pre></div>';}
+      $("advOut").innerHTML=out;
+    };
+  }
+  function advisory(c){
+    var d=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+    var body={fraud:"We are aware of messages pretending to come from a trusted organisation and asking people to click a link, pay a fee or enter a password.\n\nWhat you should do:\n- Do not click links or open attachments in unexpected messages.\n- Check requests by contacting the organisation using details from its official website.\n- If you entered a password, change it now and turn on two-step verification.",
+      availability:"Some users may have experienced slow access to an online government service due to unusually high automated traffic. The service is now operating normally.\n\nWhat you should do:\n- No action is needed. If you could not complete a transaction, please try again.",
+      vulnerable:"A security weakness affecting a widely used software product has been identified.\n\nWhat you should do:\n- Apply the vendor's latest security update as soon as possible.\n- Check systems exposed to the internet first."}[c.cat]||"We are investigating a cybersecurity incident and will publish guidance when it is available.";
+    return "CIRT ADVISORY · "+c.id+"\nDate: "+d+"\nCategory: "+TAXN[c.cat]+"\n\n"+body+"\n\nReport suspected incidents to the Government CIRT through the online form or the reporting hotline.";
+  }
+  function drawBars(){
+    var max=Math.max.apply(null,TAX.map(function(t){return CATCOUNT[t[0]];}));
+    var rows=TAX.slice().sort(function(a,b){return CATCOUNT[b[0]]-CATCOUNT[a[0]];});
+    $("bars").innerHTML=rows.map(function(t){var n=CATCOUNT[t[0]];return '<div class="row" data-tip="'+esc("<b>"+t[1]+"</b><br>"+n+" incidents<br><span style='opacity:.8'>"+t[2]+"</span>")+'"><span>'+t[1]+'</span><div class="track"><div class="fill" style="width:'+(n/max*100).toFixed(1)+'%"></div></div><span class="n">'+n+'</span></div>';}).join("");
+    var tip=$("tip");
+    [].forEach.call($("bars").querySelectorAll(".row"),function(r){r.onmousemove=function(e){tip.innerHTML=r.dataset.tip;tip.style.display="block";tip.style.left=Math.min(e.clientX+14,window.innerWidth-tip.offsetWidth-8)+"px";tip.style.top=(e.clientY+14)+"px";};r.onmouseleave=function(){tip.style.display="none";};});
+  }
+  function refresh(){drawKPIs();drawReg();drawDetail();}
+
+  // ---------- report form ----------
+  var KW=[["fraud",["phish","scam","fake","impersonat","invoice","password","login","log in","link","text message","sms","fee"]],["malicious",["ransom","malware","virus","encrypt","trojan","infected","renamed"]],["intrusion",["compromis","hacked","unauthori","sign-in","signin","logged in from","took over","account was"]],["availability",["down","slow","outage","ddos","unavailable","offline","not loading"]],["infocontent",["leak","exposed","published","disclos","data breach","stolen data"]],["vulnerable",["vulnerab","unpatched","outdated","weakness","cve"]],["attempt",["brute","many failed","attempts","exploit"]],["gathering",["scan","probing"]]];
+  function classify(text,type){
+    var t=(text||"").toLowerCase(), best=null, bestN=0;
+    KW.forEach(function(k){var n=k[1].filter(function(w){return t.indexOf(w)>-1;}).length;if(n>bestN){best=k[0];bestN=n;}});
+    if(type&&(!best||bestN<2)) return {cat:type,why:"based on the reporter's choice"};
+    if(best) return {cat:best,why:"matched "+bestN+" keyword"+(bestN>1?"s":"")+" in the description"};
+    return {cat:"other",why:"no clear match yet"};
+  }
+  function suggest(){
+    var r=classify($("fDesc").value,$("fType").value), i=+$("fImpact").value, u=+$("fUrg").value, p=prio(i,u);
+    $("suggest").innerHTML='<b>Suggested classification:</b> '+TAXN[r.cat]+' <span style="color:#5F6B7C">('+r.why+')</span><br><b>Suggested priority:</b> <span class="sev '+p+'">'+p+'</span> · impact '+IMPACT[i]+', urgency '+URG[u]+'<br><b>Triage target:</b> '+TARGETS[p][0]+' · <b>Notify:</b> '+TARGETS[p][2];
+  }
+  ["fDesc","fType","fImpact","fUrg"].forEach(function(id){$(id).addEventListener("input",suggest);$(id).addEventListener("change",suggest);});
+  $("fFill").onclick=function(){$("fOrg").selectedIndex=0;$("fType").value="";$("fDesc").value="Several staff received an email pretending to be from the Treasury asking them to log in to view a payment. Two people entered their passwords on the fake page.";$("fImpact").value="1";$("fUrg").value="2";suggest();};
+  $("fSubmit").onclick=function(){
+    var desc=$("fDesc").value.trim(); if(!desc){$("suggest").innerHTML="Please describe what happened before submitting.";return;}
+    var r=classify(desc,$("fType").value), i=+$("fImpact").value, u=+$("fUrg").value;
+    var id="CIRT-2027-0"+(state.seq++);
+    var title=desc.length>70?desc.slice(0,67).replace(/\s+\S*$/,"")+"…":desc;
+    CASES.unshift({id:id,title:title,org:$("fOrg").value,cat:r.cat,i:i,u:u,tlp:"amber",status:"New",analyst:"Unassigned",log:[[now(),"Report received via online form; acknowledgement with case number sent to reporter"],[now(),"Suggested: "+TAXN[r.cat]+", "+prio(i,u)+" (awaiting analyst triage)"]],next:["Triage within "+TARGETS[prio(i,u)][0],"Confirm category, priority and TLP","Assign analyst and contact the reporter"]});
+    state.sel=0; state.filter="Open"; drawFilters(); refresh(); show("ops");
+    $("fDesc").value=""; suggest();
+  };
+
+  // ---------- severity view ----------
+  function drawMatrix(si,su){
+    var h='<tr><th></th>'+URG.map(function(u){return '<th>Urgency:<br>'+u+'</th>';}).join("")+'</tr>';
+    for(var i=3;i>=0;i--){
+      h+='<tr><th style="text-align:right">Impact: '+IMPACT[i]+'</th>';
+      for(var u=0;u<4;u++){var p=prio(i,u);h+='<td class="sev '+p+(i===si&&u===su?" hl":"")+'" data-i="'+i+'" data-u="'+u+'" style="cursor:pointer">'+p+'</td>';}
+      h+='</tr>';
+    }
+    $("matrix").innerHTML=h;
+    [].forEach.call($("matrix").querySelectorAll("td"),function(td){td.onclick=function(){drawMatrix(+td.dataset.i,+td.dataset.u);};});
+    var p=prio(si,su),t=TARGETS[p];
+    $("sevInfo").innerHTML='<h4>'+p+' · impact '+IMPACT[si]+', urgency '+URG[su]+'</h4>Triage within <b>'+t[0]+'</b> · containment target: <b>'+t[1]+'</b> · escalation: '+t[2]+'.';
+  }
+  $("tax").innerHTML=TAX.map(function(t){return '<tr style="cursor:default"><td><b>'+t[1]+'</b></td><td>'+t[2]+'</td></tr>';}).join("");
+
+  // ---------- DBOT ----------
+  var MILES=[
+    ["M1","Assess current capabilities, agree operating model, governance and service catalogue","done","Done"],
+    ["M2","Design technical architecture; procure and configure case management, monitoring and reporting tools","done","Done"],
+    ["M3","Initial operating capability: incident reporting, registration, triage and advisories live","done","Done"],
+    ["M4–6","Consultant-led operations with government staff shadowing; procedures and playbooks refined","now","In progress"],
+    ["M7–8","Joint operations: government analysts handle P3–P4 cases with mentoring; tabletop exercises","next","Planned"],
+    ["M9–11","Government-led operations with consultant supervision; readiness assessment","next","Planned"],
+    ["M12","Transfer of assets, licences, documentation and support arrangements; final handover","next","Planned"],
+    ["M1–12","In parallel: national CIRT institutional and operational framework, stakeholder coordination and roadmap","now","In progress"]
+  ];
+  $("miles").innerHTML=MILES.map(function(m){return '<div class="mile"><span class="m">'+m[0]+'</span><span>'+esc(m[1])+'</span><span class="ms '+m[2]+'">'+m[3]+'</span></div>';}).join("");
+
+  // ---------- nav ----------
+  function show(v){["ops","report","sev","dbot"].forEach(function(x){$("v-"+x).classList.toggle("hidden",x!==v);});[].forEach.call($("nav").querySelectorAll("button"),function(b){b.classList.toggle("on",b.dataset.v===v);});}
+  [].forEach.call($("nav").querySelectorAll("button"),function(b){b.onclick=function(){show(b.dataset.v);};});
+
+  drawFilters(); refresh(); drawBars(); drawMatrix(2,2); suggest();
+})();
+</script>
+</body>
+</html>
