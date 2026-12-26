@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DomainGuard — Lookalike &amp; Typosquatting Checker · SignalBastion (Demo)</title>
+<meta name="description" content="A SignalBastion demo: generate and risk-score lookalike / typosquatting domains for a brand, in your browser.">
+<style>
+  :root{
+    --ink:#0E1A2E; --muted:#5F6B7C; --line:#DEE3E9; --bg:#F1F4F7;
+    --teal:#00757B; --teal-d:#005b60; --card:#fff;
+    --hi:#B42318; --hi-bg:#FEF3F2; --md:#B54708; --md-bg:#FFFAEB; --lo:#067647; --lo-bg:#ECFDF3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  a{color:var(--teal)}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 20px 56px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:20px;letter-spacing:.2px}
+  .logo span{color:var(--teal)}
+  .pill{font-size:12px;font-weight:700;color:var(--teal-d);background:#E6F2F2;border:1px solid #Cfe6e6;padding:3px 9px;border-radius:999px}
+  h1{font-size:30px;line-height:1.2;margin:22px 0 6px}
+  .lede{color:var(--muted);margin:0 0 22px;max-width:70ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
+  input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:9px;font-size:16px}
+  .grow{flex:1 1 340px}
+  button{cursor:pointer;border:0;border-radius:9px;font-weight:700;font-size:15px;padding:12px 18px}
+  .primary{background:var(--teal);color:#fff}
+  .primary:hover{background:var(--teal-d)}
+  .ghost{background:#eef2f5;color:var(--ink)}
+  .hint{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{display:block;font-size:26px;line-height:1.1}
+  .stat small{color:var(--muted);font-size:12.5px}
+  .bar{height:8px;border-radius:999px;background:#eef2f5;overflow:hidden;margin-top:8px}
+  .bar>i{display:block;height:100%}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14.5px}
+  th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none}
+  td.cand{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .tag{font-size:12px;font-weight:600;color:var(--muted)}
+  .risk{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px}
+  .risk.hi{color:var(--hi);background:var(--hi-bg)} .risk.md{color:var(--md);background:var(--md-bg)} .risk.lo{color:var(--lo);background:var(--lo-bg)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:20px 0 4px}
+  .filters{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:13px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer}
+  .chip.on{border-color:var(--teal);color:var(--teal-d);background:#E6F2F2;font-weight:700}
+  footer{margin-top:30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+  .note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;padding:14px 16px;margin:18px 0;font-size:14px}
+  .empty{color:var(--muted);text-align:center;padding:26px}
+  @media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Signal<span>Bastion</span></div>
+    <span class="pill">Demo · DomainGuard</span>
+  </header>
+
+  <h1>Lookalike &amp; typosquatting checker</h1>
+  <p class="lede">Enter a brand or domain and this tool generates the lookalike domains an attacker would most likely register to impersonate it — then scores each one by how convincing and how commonly abused the pattern is. Everything runs in your browser; nothing is sent anywhere.</p>
+
+  <div class="card">
+    <div class="row">
+      <div class="grow">
+        <label for="dom">Brand or domain</label>
+        <input id="dom" type="text" placeholder="e.g. yourbank.com  or  acme" autocomplete="off" spellcheck="false">
+      </div>
+      <button class="primary" id="run">Generate variants</button>
+      <button class="ghost" id="csv">Export CSV</button>
+    </div>
+    <p class="hint">Try your own organisation's domain. The tool checks spelling, homoglyph, keyboard-slip, TLD-swap and combosquat patterns — the families behind most phishing and brand-abuse domains.</p>
+  </div>
+
+  <div id="out" style="display:none">
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><small>Lookalike variants</small></div>
+      <div class="stat"><b id="sHigh" style="color:var(--hi)">0</b><small>High risk</small></div>
+      <div class="stat"><b id="sMed" style="color:var(--md)">0</b><small>Medium risk</small></div>
+      <div class="stat">
+        <b id="sScore">0</b><small>Overall exposure (0–100)</small>
+        <div class="bar"><i id="sBar" style="width:0%;background:var(--teal)"></i></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" id="filters">
+        <span class="chip on" data-f="all">All</span>
+        <span class="chip" data-f="hi">High</span>
+        <span class="chip" data-f="md">Medium</span>
+        <span class="chip" data-f="lo">Low</span>
+      </div>
+      <div class="tag" id="count"></div>
+    </div>
+
+    <div class="card" style="padding:6px 8px">
+      <table>
+        <thead><tr>
+          <th data-s="cand">Lookalike domain</th>
+          <th data-s="technique">Technique</th>
+          <th data-s="score" style="width:150px">Risk</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty" style="display:none">No variants in this band.</div>
+    </div>
+
+    <div class="note">
+      <b>What this demo does and doesn't do.</b> It derives candidate domains and a heuristic risk score locally, the same rule families SignalBastion uses in its typosquatting detection work. It does <i>not</i> check which of these are actually registered, where they resolve, or whether they host a live clone — that live monitoring, plus the ML ranking and takedown workflow, is the engagement itself. Scores are indicative, not a verdict.
+    </div>
+  </div>
+
+  <footer>
+    <b>SignalBastion</b> — cybersecurity &amp; data engineering. This is a demonstration built for evaluation; it collects no data and makes no guarantees.
+    <a href="https://signalbastion.org">signalbastion.org</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var ADJ = { // qwerty neighbours
+    a:"qwsz",b:"vghn",c:"xdfv",d:"serfcx",e:"wsdr",f:"drtgcv",g:"ftyhbv",h:"gyujnb",
+    i:"ujko",j:"huikmn",k:"jiolm",l:"kop",m:"njk",n:"bhjm",o:"iklp",p:"ol",
+    q:"wa",r:"edft",s:"awedxz",t:"rfgy",u:"yhji",v:"cfgb",w:"qase",x:"zsdc",y:"tghu",z:"asx",
+    "0":"9","1":"2","2":"13","3":"24","4":"35","5":"46","6":"57","7":"68","8":"79","9":"80"
+  };
+  var HOMO = {o:["0"],l:["1","i"],i:["1","l"],e:["3"],a:["4","@"],s:["5"],t:["7"],b:["8"],g:["9","q"],
+    m:["rn"],w:["vv"],d:["cl"],q:["g"],n:["m"],u:["v"],c:["e"]};
+  var COMBO = ["login","secure","account","verify","support","portal","online","update","billing","service","pay","mail","web","app"];
+  var TLDS = ["com","net","org","co","io","info","online","site","app","biz","us","info"];
+
+  function sev(label){ // base severity 0-1 by technique family
+    return ({homoglyph:.95,transposition:.6,replacement:.7,omission:.65,insertion:.55,repetition:.5,"tld-swap":.6,combosquat:.75,hyphenation:.55})[label]||.5;
+  }
+  function confuse(a,b){ // visual closeness bonus 0-1 (Levenshtein on same-length-ish)
+    var d=lev(a,b), m=Math.max(a.length,b.length); return m? Math.max(0,1-d/m):0;
+  }
+  function lev(a,b){var m=a.length,n=b.length,d=[];for(var i=0;i<=m;i++)d[i]=[i];for(var j=0;j<=n;j++)d[0][j]=j;
+    for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+
+  function parse(raw){
+    raw=(raw||"").trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\/.*$/,"");
+    if(!raw) return null;
+    var tld="com", name=raw;
+    var dot=raw.indexOf(".");
+    if(dot>-1){ name=raw.slice(0,dot); tld=raw.slice(dot+1); }
+    name=name.replace(/[^a-z0-9-]/g,"");
+    if(!name) return null;
+    return {name:name, tld:tld};
+  }
+
+  function gen(p){
+    var out={}, name=p.name, tld=p.tld, i, c, t;
+    function add(label, cand, technique){ // cand is the full domain
+      if(!cand || cand===name+"."+tld) return;
+      if(!/^[a-z0-9][a-z0-9-]*\.[a-z.]{2,}$/.test(cand)) return;
+      if(!out[cand] || sev(technique)>sev(out[cand].technique)) out[cand]={technique:technique, label:label};
+    }
+    var full=function(n,t){return n+"."+(t||tld);};
+    // omission
+    for(i=0;i<name.length;i++) add("om", full(name.slice(0,i)+name.slice(i+1)), "omission");
+    // repetition
+    for(i=0;i<name.length;i++) add("rep", full(name.slice(0,i+1)+name[i]+name.slice(i+1)), "repetition");
+    // transposition
+    for(i=0;i<name.length-1;i++) add("tr", full(name.slice(0,i)+name[i+1]+name[i]+name.slice(i+2)), "transposition");
+    // adjacent-key replacement + insertion
+    for(i=0;i<name.length;i++){ c=name[i]; var ne=ADJ[c]; if(ne) for(var k=0;k<ne.length;k++){
+      add("rk", full(name.slice(0,i)+ne[k]+name.slice(i+1)), "replacement");
+      add("ins", full(name.slice(0,i)+ne[k]+name.slice(i)), "insertion");
+    }}
+    // homoglyph
+    for(i=0;i<name.length;i++){ c=name[i]; var hs=HOMO[c]; if(hs) for(var h=0;h<hs.length;h++){
+      var sub=hs[h]; if(/[^a-z0-9-]/.test(sub)) continue; // keep DNS-valid only
+      add("hg", full(name.slice(0,i)+sub+name.slice(i+1)), "homoglyph");
+    }}
+    // tld swap
+    for(i=0;i<TLDS.length;i++) add("tld", full(name, TLDS[i]), "tld-swap");
+    // combosquat + hyphenation
+    for(i=0;i<COMBO.length;i++){ t=COMBO[i];
+      add("cs", full(name+t), "combosquat");
+      add("hy", full(name+"-"+t), "hyphenation");
+      add("hy", full(t+"-"+name), "hyphenation");
+    }
+    // score
+    var rows=[];
+    for(var dom in out){
+      var o=out[dom], labelPart=dom.slice(0,dom.lastIndexOf("."));
+      var base=sev(o.technique);
+      var cf=confuse(name, labelPart.replace(/-/g,""));
+      var tldHit=(dom.slice(dom.lastIndexOf(".")+1)===tld)?.08:0; // same TLD slightly scarier for some
+      var score=Math.round(Math.min(100, (base*62 + cf*34 + tldHit*40)));
+      rows.push({cand:dom, technique:o.technique, score:score});
+    }
+    rows.sort(function(a,b){return b.score-a.score;});
+    return rows;
+  }
+
+  var state={rows:[], filter:"all", sort:"score", dir:1};
+
+  function band(s){ return s>=70?"hi": s>=45?"md":"lo"; }
+  function riskHtml(s){ var b=band(s); var lab=b==="hi"?"High":b==="md"?"Medium":"Low";
+    return '<span class="risk '+b+'">'+lab+' · '+s+'</span>'; }
+
+  function render(){
+    var tb=document.getElementById("tbody"), rows=state.rows.slice();
+    if(state.filter!=="all") rows=rows.filter(function(r){return band(r.score)===state.filter;});
+    rows.sort(function(a,b){ var k=state.sort; var va=a[k],vb=b[k];
+      if(k==="score") return (vb-va)*state.dir; return String(va).localeCompare(String(vb))*state.dir; });
+    document.getElementById("empty").style.display = rows.length?"none":"block";
+    tb.innerHTML = rows.map(function(r){
+      return '<tr><td class="cand">'+r.cand+'</td><td class="tag">'+r.technique+'</td><td>'+riskHtml(r.score)+'</td></tr>';
+    }).join("");
+    document.getElementById("count").textContent = rows.length+" shown";
+  }
+
+  function run(){
+    var p=parse(document.getElementById("dom").value);
+    if(!p){ alert("Enter a brand or domain, e.g. acme.com"); return; }
+    var rows=gen(p);
+    state.rows=rows;
+    var hi=rows.filter(function(r){return band(r.score)==="hi";}).length;
+    var md=rows.filter(function(r){return band(r.score)==="md";}).length;
+    var exposure = rows.length? Math.round(rows.slice(0,Math.min(25,rows.length)).reduce(function(a,r){return a+r.score;},0)/Math.min(25,rows.length)) : 0;
+    document.getElementById("sTotal").textContent=rows.length;
+    document.getElementById("sHigh").textContent=hi;
+    document.getElementById("sMed").textContent=md;
+    document.getElementById("sScore").textContent=exposure;
+    var bar=document.getElementById("sBar"); bar.style.width=exposure+"%";
+    bar.style.background = exposure>=70?"var(--hi)":exposure>=45?"var(--md)":"var(--lo)";
+    document.getElementById("out").style.display="block";
+    state.filter="all";
+    [].forEach.call(document.querySelectorAll(".chip"),function(c){c.classList.toggle("on",c.dataset.f==="all");});
+    render();
+  }
+
+  function csv(){
+    if(!state.rows.length){ alert("Generate variants first."); return; }
+    var lines=["lookalike_domain,technique,risk_score,risk_band"];
+    state.rows.forEach(function(r){ lines.push([r.cand,r.technique,r.score,band(r.score)==="hi"?"High":band(r.score)==="md"?"Medium":"Low"].join(",")); });
+    var blob=new Blob([lines.join("\n")],{type:"text/csv"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download="domainguard_variants.csv"; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+  }
+
+  document.getElementById("run").addEventListener("click",run);
+  document.getElementById("csv").addEventListener("click",csv);
+  document.getElementById("dom").addEventListener("keydown",function(e){ if(e.key==="Enter") run(); });
+  [].forEach.call(document.querySelectorAll(".chip"),function(c){ c.addEventListener("click",function(){
+    [].forEach.call(document.querySelectorAll(".chip"),function(x){x.classList.remove("on");});
+    c.classList.add("on"); state.filter=c.dataset.f; render();
+  });});
+  [].forEach.call(document.querySelectorAll("th[data-s]"),function(th){ th.addEventListener("click",function(){
+    var s=th.dataset.s; if(state.sort===s) state.dir*=-1; else {state.sort=s; state.dir=s==="score"?1:1;} render();
+  });});
+})();
+</script>
+</body>
+</html>
