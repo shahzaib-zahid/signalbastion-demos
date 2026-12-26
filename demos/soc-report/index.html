@@ -34,13 +34,14 @@
   .tile b{display:block;font-size:25px;line-height:1.15}
   .tile small{color:var(--muted);font-size:12.5px;display:block}
   .tile .delta{font-size:12px;font-weight:700;color:var(--low);margin-top:2px}
-  .grid2{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
   .funnel .frow{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px}
   .funnel .track{height:22px;background:#f4f6f8;border-radius:4px;position:relative}
   .funnel .fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:3px}
   .funnel .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
   .funnel .frow:hover .fill{filter:brightness(.9)}
-  .matrix{display:grid;grid-template-columns:repeat(11,minmax(84px,1fr));gap:4px;overflow-x:auto;padding-bottom:4px}
+  .matrix{display:grid;grid-template-columns:repeat(11,minmax(78px,1fr));gap:4px;overflow-x:auto;padding-bottom:4px}
+  .funnel .frow{grid-template-columns:170px minmax(0,1fr) 80px}
   .tac{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;line-height:1.25;min-height:30px}
   .tcell{border-radius:6px;padding:6px 6px;font-size:11.5px;line-height:1.25;cursor:default;margin-bottom:4px;border:1px solid transparent;position:relative}
   .tcell b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700}
@@ -48,7 +49,7 @@
   .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin:10px 0 0;align-items:center}
   .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-3px;border:1px solid var(--line)}
   .tip{position:fixed;pointer-events:none;background:#0E1A2E;color:#fff;font-size:12.5px;padding:8px 10px;border-radius:8px;max-width:320px;display:none;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-  .triage{display:grid;grid-template-columns:1fr 1.35fr;gap:16px;margin-top:16px}
+  .triage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;margin-top:16px}
   .queue{list-style:none;margin:0;padding:0}
   .queue li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:#fff}
   .queue li:hover{border-color:#b9c3cd}
@@ -201,7 +202,7 @@
      timeline:[["02:14","vssadmin.exe run with 'delete shadows /all /quiet' by svc-backup"],["02:14","Detection fired; host auto-isolated by EDR playbook"],["02:16","Analyst confirmed svc-backup password was used from a lab workstation, not the backup server"],["02:31","University on-call notified by phone; account disabled"],["03:05","No encryption observed; scope confirmed to one server"]],
      reasoning:"Backup service accounts never delete shadow copies in this environment, and the logon came from a workstation the account has never used before. Deleting recovery points is a standard step before ransomware encryption, so this was treated as an active intrusion rather than an admin error.",
      actions:["Keep FIN-FS-02 isolated until reimaged","Reset svc-backup and rotate all service-account credentials stored on the lab workstation","Hunt for the same credential use across the estate (completed, no further hits)","Restrict svc-backup logon to the backup server only"],
-     rule:"title: Shadow copy deletion via vssadmin\nlogsource: { product: windows, category: process_creation }\ndetection:\n  selection:\n    Image|endswith: '\\\\vssadmin.exe'\n    CommandLine|contains|all: ['delete', 'shadows']\n  condition: selection\nlevel: critical"},
+     rule:"title: Shadow copy deletion via vssadmin\nlogsource: { product: windows, category: process_creation }\ndetection:\n  selection:\n    Image|endswith: '\\vssadmin.exe'\n    CommandLine|contains|all: ['delete', 'shadows']\n  condition: selection\nlevel: critical"},
     {id:"SB-2598",sev:"high",title:"MFA fatigue then sign-in from new country",asset:"Microsoft 365",user:"s.example@student (fictional)",technique:"T1621 MFA Request Generation",verdict:"True positive — account compromised",
      timeline:[["21:02","11 MFA push requests in 6 minutes, 10 denied"],["21:08","Push approved; sign-in from an IP in a country the student has never used"],["21:09","Inbox rule created forwarding mail containing 'invoice' externally"],["21:12","Sessions revoked automatically; analyst review started"],["21:20","Student contacted; confirmed they approved the push by mistake"]],
      reasoning:"A burst of denied MFA prompts followed by one approval is the classic MFA fatigue pattern. The new location and an immediate mail-forwarding rule confirmed someone else was using the account.",
