@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOC Service Report &amp; Detection Coverage · SignalBastion (Demo)</title>
+<meta name="description" content="A SignalBastion demo: a managed SOC service report with measurable outcomes, MITRE ATT&amp;CK detection coverage, alert triage with analyst reasoning, and a threat-hunt log. Runs in the browser on sample data.">
+<style>
+  :root{
+    --ink:#0E1A2E; --muted:#5F6B7C; --line:#DEE3E9; --bg:#F1F4F7; --card:#fff;
+    --teal:#00757B; --teal-d:#005b60; --teal-bg:#E6F2F2;
+    /* sequential single-hue ramp for coverage (light -> dark) */
+    --c0:#F1F3F5; --c1:#cfe2f8; --c2:#7fb0ec; --c3:#257de0; --c4:#164f91;
+    --bar:#257de0; --grid:#E8ECF0;
+    --crit:#B42318; --crit-bg:#FEF3F2; --high:#B54708; --high-bg:#FFFAEB; --med:#175CD3; --med-bg:#EFF8FF; --low:#067647; --low-bg:#ECFDF3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  a{color:var(--teal)}
+  .wrap{max-width:1160px;margin:0 auto;padding:22px 20px 56px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:20px}
+  .logo span{color:var(--teal)}
+  .pill{font-size:12px;font-weight:700;color:var(--teal-d);background:var(--teal-bg);border:1px solid #cfe6e6;padding:3px 9px;border-radius:999px}
+  .sample{font-size:12px;font-weight:700;color:var(--high);background:var(--high-bg);border:1px solid #fedf89;padding:3px 9px;border-radius:999px}
+  .period{margin-left:auto;font-size:13px;color:var(--muted)}
+  h1{font-size:28px;line-height:1.2;margin:20px 0 6px}
+  h2{font-size:17px;margin:0 0 4px}
+  .lede{color:var(--muted);margin:0 0 20px;max-width:80ch}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .tile b{display:block;font-size:25px;line-height:1.15}
+  .tile small{color:var(--muted);font-size:12.5px;display:block}
+  .tile .delta{font-size:12px;font-weight:700;color:var(--low);margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:16px}
+  .funnel .frow{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:9px 0;font-size:13.5px}
+  .funnel .track{height:22px;background:#f4f6f8;border-radius:4px;position:relative}
+  .funnel .fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:3px}
+  .funnel .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  .funnel .frow:hover .fill{filter:brightness(.9)}
+  .matrix{display:grid;grid-template-columns:repeat(11,minmax(84px,1fr));gap:4px;overflow-x:auto;padding-bottom:4px}
+  .tac{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;line-height:1.25;min-height:30px}
+  .tcell{border-radius:6px;padding:6px 6px;font-size:11.5px;line-height:1.25;cursor:default;margin-bottom:4px;border:1px solid transparent;position:relative}
+  .tcell b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700}
+  .tcell:hover{border-color:#0E1A2E}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin:10px 0 0;align-items:center}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-3px;border:1px solid var(--line)}
+  .tip{position:fixed;pointer-events:none;background:#0E1A2E;color:#fff;font-size:12.5px;padding:8px 10px;border-radius:8px;max-width:320px;display:none;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .triage{display:grid;grid-template-columns:1fr 1.35fr;gap:16px;margin-top:16px}
+  .queue{list-style:none;margin:0;padding:0}
+  .queue li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .queue li:hover{border-color:#b9c3cd}
+  .queue li.on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-bg)}
+  .queue .t{font-weight:700;font-size:14px}
+  .queue .m{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .sev{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px}
+  .sev.critical{color:var(--crit);background:var(--crit-bg)} .sev.high{color:var(--high);background:var(--high-bg)} .sev.medium{color:var(--med);background:var(--med-bg)} .sev.low{color:var(--low);background:var(--low-bg)}
+  .verdict{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink);background:#f7f9fa}
+  .detail h3{font-size:18px;margin:6px 0 4px}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 12px;font-size:13.5px;margin:10px 0}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .tl{list-style:none;margin:8px 0 0;padding:0;border-left:2px solid var(--line)}
+  .tl li{position:relative;padding:3px 0 7px 16px;font-size:13.5px}
+  .tl li:before{content:"";position:absolute;left:-6px;top:9px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--teal)}
+  .tl .time{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);margin-right:6px}
+  .box{background:#f7f9fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:14px}
+  .box h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5}
+  ol.act{margin:0;padding-left:20px} ol.act li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+  .status{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .status.found{color:var(--crit);background:var(--crit-bg)} .status.clear{color:var(--low);background:var(--low-bg)} .status.open{color:var(--med);background:var(--med-bg)}
+  .note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;padding:14px 16px;margin:18px 0;font-size:14px}
+  footer{margin-top:28px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:900px){.grid2,.triage{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Signal<span>Bastion</span></div>
+    <span class="pill">Demo · SOC service report</span>
+    <span class="sample">Sample data</span>
+    <span class="period">Example University (fictional) · reporting period: last 30 days</span>
+  </header>
+
+  <h1>Managed SOC — monthly service report</h1>
+  <p class="lede">The report a university security team would get from SignalBastion each month: measurable service outcomes, what the attacker techniques we detect actually cover, how each alert was triaged and why, and the proactive threat hunts we ran. Everything runs in your browser on sample data for a fictional university; nothing is sent anywhere.</p>
+
+  <div class="tiles">
+    <div class="tile"><b>4.2M</b><small>Security events ingested</small></div>
+    <div class="tile"><b>61</b><small>Incidents investigated</small></div>
+    <div class="tile"><b>6 min</b><small>Median time to detect</small><div class="delta">▼ 3 min vs last month</div></div>
+    <div class="tile"><b>34 min</b><small>Median time to contain</small><div class="delta">▼ 11 min vs last month</div></div>
+    <div class="tile"><b>72%</b><small>Alerts closed by automation</small><div class="delta">▲ 9 pts vs last month</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card funnel">
+      <h2>From raw events to real incidents</h2>
+      <p class="sub">How much noise the service removes before your team sees anything. Bar length uses a log scale so every stage is visible.</p>
+      <div id="funnel"></div>
+      <p class="sub" style="margin:10px 0 0">Only the 4 confirmed incidents needed action from the university's own team.</p>
+    </div>
+    <div class="card">
+      <h2>MITRE ATT&amp;CK detection coverage</h2>
+      <p class="sub">Attacker techniques most relevant to universities, by tactic. Darker means stronger detection. Hover a cell for the detections behind it.</p>
+      <div class="matrix" id="matrix"></div>
+      <div class="legend" id="covlegend"></div>
+    </div>
+  </div>
+
+  <div class="triage">
+    <div class="card">
+      <h2>Alert triage</h2>
+      <p class="sub">Selected alerts from this period. Click one to see the analyst's reasoning.</p>
+      <ul class="queue" id="queue"></ul>
+    </div>
+    <div class="card detail" id="detail"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Proactive threat hunts</h2>
+    <p class="sub">Hypothesis-led searches run this period, beyond the automated detections.</p>
+    <table>
+      <thead><tr><th style="width:34%">Hypothesis</th><th>ATT&amp;CK</th><th>Data searched</th><th>Outcome</th><th>Status</th></tr></thead>
+      <tbody id="hunts"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>What this demo does and doesn't do.</b> Every figure, alert and account here is sample data for a fictional university. The detection logic is shown for illustration, in Suricata and Sigma style. In a real service these views would be generated from your SIEM, endpoint and network telemetry, and the coverage map would be built from the detection rules actually deployed and tested in your environment. SignalBastion's focus is detection engineering, threat hunting, triage and reporting; round-the-clock monitoring can be delivered with a 24/7 partner.
+  </div>
+
+  <footer>
+    <b>SignalBastion</b> — cybersecurity &amp; data engineering. This is a demonstration built for evaluation; it collects no data and makes no guarantees.
+    <a href="https://signalbastion.org">signalbastion.org</a>
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+  "use strict";
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  var tip=document.getElementById("tip");
+  function showTip(e,html){tip.innerHTML=html;tip.style.display="block";var x=e.clientX+14,y=e.clientY+14;if(x+tip.offsetWidth>window.innerWidth-8)x=e.clientX-tip.offsetWidth-14;if(y+tip.offsetHeight>window.innerHeight-8)y=e.clientY-tip.offsetHeight-14;tip.style.left=x+"px";tip.style.top=y+"px";}
+  function hideTip(){tip.style.display="none";}
+
+  // ---------- funnel ----------
+  var FUNNEL=[["Security events",4200000,"Logs from identity, endpoint, network, email and cloud sources."],["Correlated alerts",3180,"Events that matched a detection rule."],["After auto-triage",890,"Alerts left after automated enrichment and known-benign suppression."],["Analyst-investigated",61,"Alerts a SignalBastion analyst investigated by hand."],["Confirmed incidents",4,"True positives escalated to the university with a response plan."]];
+  (function(){
+    var max=Math.log10(FUNNEL[0][1]), out="";
+    FUNNEL.forEach(function(f){
+      var w=Math.max(1,Math.log10(f[1])/max*100);
+      out+='<div class="frow" data-tip="'+esc('<b>'+f[0]+'</b><br>'+f[1].toLocaleString("en-GB")+'<br><span style="opacity:.8">'+f[2]+'</span>')+'"><span>'+f[0]+'</span><div class="track"><div class="fill" style="width:'+w.toFixed(1)+'%"></div></div><span class="num">'+(f[1]>=1e6?(f[1]/1e6).toFixed(1)+"M":f[1].toLocaleString("en-GB"))+'</span></div>';
+    });
+    var el=document.getElementById("funnel"); el.innerHTML=out;
+    [].forEach.call(el.querySelectorAll(".frow"),function(r){r.addEventListener("mousemove",function(e){showTip(e,r.dataset.tip);});r.addEventListener("mouseleave",hideTip);});
+  })();
+
+  // ---------- ATT&CK matrix ----------
+  // coverage: 0 none, 1 partial, 2 good, 3 strong
+  var LEVELS=[["Not covered","var(--c0)"],["Partial","var(--c1)"],["Good","var(--c2)"],["Strong","var(--c3)"]];
+  var MATRIX=[
+    ["Initial Access",[["T1566","Phishing",3,"Email gateway verdicts + URL click telemetry; lookalike-domain detection"],["T1078","Valid Accounts",3,"Impossible travel, new-country sign-in, MFA anomalies"],["T1190","Exploit Public-Facing App",2,"WAF + Suricata exploit signatures on web estate"],["T1133","External Remote Services",2,"VPN sign-in anomalies and brute-force thresholds"]]],
+    ["Execution",[["T1059","Command & Scripting Interpreter",2,"Encoded PowerShell, suspicious script hosts"],["T1204","User Execution",2,"Office spawning script hosts; macro execution"],["T1047","WMI",1,"Remote WMI process creation (servers only)"]]],
+    ["Persistence",[["T1053","Scheduled Task/Job",2,"New scheduled tasks outside change windows"],["T1136","Create Account",3,"New privileged and cloud admin accounts"],["T1098","Account Manipulation",2,"MFA method changes, mailbox forwarding rules"]]],
+    ["Privilege Escalation",[["T1068","Exploitation for Priv Esc",1,"Known exploit hashes; kernel driver loads"],["T1548","Abuse Elevation Control",1,"UAC bypass patterns"]]],
+    ["Defense Evasion",[["T1562","Impair Defenses",3,"EDR / AV tamper, audit policy changes"],["T1070","Indicator Removal",2,"Security log cleared"],["T1027","Obfuscated Files",1,"High-entropy script content"]]],
+    ["Credential Access",[["T1110","Brute Force",3,"Password spraying across student accounts"],["T1003","OS Credential Dumping",2,"LSASS access by non-system processes"],["T1621","MFA Request Generation",3,"MFA fatigue: repeated push denials then approval"]]],
+    ["Discovery",[["T1087","Account Discovery",1,"Bulk directory queries from workstations"],["T1046","Network Service Discovery",2,"Internal port-scan detection (Suricata)"],["T1018","Remote System Discovery",0,"Gap: planned for next quarter"]]],
+    ["Lateral Movement",[["T1021","Remote Services",2,"RDP/SMB from unusual sources"],["T1550","Alternate Auth Material",1,"Pass-the-hash indicators"]]],
+    ["Command & Control",[["T1071","Application Layer Protocol",2,"Beaconing analysis on proxy/DNS logs"],["T1568","Dynamic Resolution",3,"DGA domain classifier + Suricata DNS rules"],["T1572","Protocol Tunneling",1,"DNS tunnelling volume heuristics"]]],
+    ["Exfiltration",[["T1041","Exfiltration Over C2",1,"Outbound volume anomalies"],["T1567","Exfil to Web Service",2,"Large uploads to personal cloud storage"]]],
+    ["Impact",[["T1486","Data Encrypted for Impact",3,"Mass file rename/encrypt behaviour"],["T1490","Inhibit System Recovery",3,"Shadow copy deletion, backup service stops"]]]
+  ];
+  (function(){
+    var out="";
+    MATRIX.forEach(function(col){
+      out+='<div><div class="tac">'+col[0]+'</div>';
+      col[1].forEach(function(t){
+        var lv=LEVELS[t[2]], dark=t[2]>=3;
+        out+='<div class="tcell" style="background:'+lv[1]+';color:'+(dark?"#fff":"var(--ink)")+'" data-tip="'+esc('<b>'+t[0]+' · '+t[1]+'</b><br>Coverage: '+lv[0]+'<br><span style="opacity:.85">'+t[3]+'</span>')+'"><b>'+t[0]+'</b>'+t[1]+'</div>';
+      });
+      out+='</div>';
+    });
+    var m=document.getElementById("matrix"); m.innerHTML=out;
+    [].forEach.call(m.querySelectorAll(".tcell"),function(c){c.addEventListener("mousemove",function(e){showTip(e,c.dataset.tip);});c.addEventListener("mouseleave",hideTip);});
+    var total=0,cov=0; MATRIX.forEach(function(c){c[1].forEach(function(t){total++; if(t[2]>=2) cov++;});});
+    document.getElementById("covlegend").innerHTML=LEVELS.map(function(l){return '<span><i style="background:'+l[1]+'"></i>'+l[0]+'</span>';}).join("")+'<span style="margin-left:auto;color:var(--muted)">'+cov+' of '+total+' techniques at good or strong coverage</span>';
+  })();
+
+  // ---------- alerts ----------
+  var ALERTS=[
+    {id:"SB-2611",sev:"critical",title:"Shadow copies deleted on finance file server",asset:"FIN-FS-02 (Windows Server)",user:"svc-backup (service account)",technique:"T1490 Inhibit System Recovery",verdict:"True positive — ransomware precursor",
+     timeline:[["02:14","vssadmin.exe run with 'delete shadows /all /quiet' by svc-backup"],["02:14","Detection fired; host auto-isolated by EDR playbook"],["02:16","Analyst confirmed svc-backup password was used from a lab workstation, not the backup server"],["02:31","University on-call notified by phone; account disabled"],["03:05","No encryption observed; scope confirmed to one server"]],
+     reasoning:"Backup service accounts never delete shadow copies in this environment, and the logon came from a workstation the account has never used before. Deleting recovery points is a standard step before ransomware encryption, so this was treated as an active intrusion rather than an admin error.",
+     actions:["Keep FIN-FS-02 isolated until reimaged","Reset svc-backup and rotate all service-account credentials stored on the lab workstation","Hunt for the same credential use across the estate (completed, no further hits)","Restrict svc-backup logon to the backup server only"],
+     rule:"title: Shadow copy deletion via vssadmin\nlogsource: { product: windows, category: process_creation }\ndetection:\n  selection:\n    Image|endswith: '\\\\vssadmin.exe'\n    CommandLine|contains|all: ['delete', 'shadows']\n  condition: selection\nlevel: critical"},
+    {id:"SB-2598",sev:"high",title:"MFA fatigue then sign-in from new country",asset:"Microsoft 365",user:"s.example@student (fictional)",technique:"T1621 MFA Request Generation",verdict:"True positive — account compromised",
+     timeline:[["21:02","11 MFA push requests in 6 minutes, 10 denied"],["21:08","Push approved; sign-in from an IP in a country the student has never used"],["21:09","Inbox rule created forwarding mail containing 'invoice' externally"],["21:12","Sessions revoked automatically; analyst review started"],["21:20","Student contacted; confirmed they approved the push by mistake"]],
+     reasoning:"A burst of denied MFA prompts followed by one approval is the classic MFA fatigue pattern. The new location and an immediate mail-forwarding rule confirmed someone else was using the account.",
+     actions:["Password reset and MFA re-registration (done)","Remove the forwarding rule (done)","Switch the student population to number-matching MFA to stop push fatigue","Check sent items for internal phishing from this account (none found)"],
+     rule:"title: MFA fatigue followed by approval\nlogsource: { product: azure, service: signinlogs }\ndetection:\n  denied: { ResultType: 500121 }\n  approved: { ResultType: 0 }\n  # correlation (pseudo-syntax): >8 'denied' per user within 10m,\n  # then 'approved' for the same user within 5m\n  condition: denied and approved\nlevel: high"},
+    {id:"SB-2584",sev:"high",title:"Lab workstation querying algorithm-generated domains",asset:"ENG-LAB-114",user:"(shared lab machine)",technique:"T1568 Dynamic Resolution",verdict:"True positive — malware beaconing",
+     timeline:[["10:41","Suricata DNS rule matched a 14-character random .top domain"],["10:41","DGA classifier scored 96/100; 37 similar lookups in 20 minutes"],["10:48","Analyst linked the lookups to a cracked software installer downloaded that morning"],["10:52","Host isolated; protective DNS already blocking resolution"]],
+     reasoning:"Dozens of failed lookups for random-looking domains in a short window is how malware searches for its command server. The protective DNS layer stopped it connecting, but the infected machine still needed cleaning.",
+     actions:["Reimage ENG-LAB-114","Block the installer hash across endpoints","Add the software download site to the web filter","Remind lab users of the software policy"],
+     rule:"alert dns $HOME_NET any -> any any (msg:\"SB DNS query to long random .top domain (possible DGA)\"; dns.query; content:\".top\"; endswith; pcre:\"/^[a-z0-9]{12,}\\.top$/\"; threshold:type limit, track by_src, count 1, seconds 600; classtype:trojan-activity; sid:9100231; rev:2;)"},
+    {id:"SB-2570",sev:"medium",title:"Password spraying against student accounts",asset:"Identity provider",user:"412 student accounts targeted",technique:"T1110.003 Password Spraying",verdict:"True positive — attack blocked, no compromise",
+     timeline:[["04:00","One or two attempts each against 412 accounts from 3 hosting-provider IPs"],["04:05","Spray detection fired; IPs blocked at the identity provider"],["04:30","Analyst confirmed zero successful sign-ins from those IPs"]],
+     reasoning:"Low attempts per account across many accounts is designed to avoid lockouts. Because no sign-in succeeded and the sources were blocked within five minutes, this was closed as contained.",
+     actions:["Keep the three IPs blocked","Force password change for 6 accounts using known-breached passwords (found during the check)"],
+     rule:"title: Password spray from single source\nlogsource: { product: azure, service: signinlogs }\ndetection:\n  failed: { ResultType: 50126 }\n  condition: failed | count(UserPrincipalName) by IPAddress > 50 within 30m\nlevel: medium"},
+    {id:"SB-2552",sev:"low",title:"New scheduled task on web server",asset:"WEB-03",user:"it-admin-jt (fictional)",technique:"T1053 Scheduled Task",verdict:"False positive — approved change, rule tuned",
+     timeline:[["14:10","Scheduled task created on WEB-03 outside the usual change window"],["14:18","Analyst matched it to an approved emergency patch ticket"],["14:25","Detection tuned to read the change calendar automatically"]],
+     reasoning:"The task was created by a named administrator and matched an approved emergency change. Rather than just closing it, the rule was tuned so approved changes stop generating alerts, which reduces noise for both teams.",
+     actions:["No action needed from the university","Rule now suppresses tasks linked to approved change tickets"],
+     rule:"title: Scheduled task created outside change window\nlogsource: { product: windows, service: security }\ndetection:\n  selection: { EventID: 4698 }\n  filter_change: { ChangeTicketApproved: true }  # enrichment field\n  condition: selection and not filter_change\nlevel: low"}
+  ];
+  function drawQueue(sel){
+    document.getElementById("queue").innerHTML=ALERTS.map(function(a,i){
+      return '<li data-i="'+i+'" class="'+(i===sel?"on":"")+'"><div><span class="sev '+a.sev+'">'+a.sev.charAt(0).toUpperCase()+a.sev.slice(1)+'</span><span class="t">'+esc(a.title)+'</span></div><div class="m">'+a.id+' · '+esc(a.technique)+'</div></li>';
+    }).join("");
+    [].forEach.call(document.querySelectorAll("#queue li"),function(li){li.addEventListener("click",function(){select(+li.dataset.i);});});
+  }
+  function select(i){
+    var a=ALERTS[i]; drawQueue(i);
+    document.getElementById("detail").innerHTML=
+      '<div><span class="sev '+a.sev+'">'+a.sev.charAt(0).toUpperCase()+a.sev.slice(1)+'</span><span class="verdict">'+esc(a.verdict)+'</span></div>'+
+      '<h3>'+esc(a.title)+'</h3>'+
+      '<div class="kv"><div>Alert</div><div>'+a.id+'</div><div>Asset</div><div>'+esc(a.asset)+'</div><div>Account</div><div>'+esc(a.user)+'</div><div>ATT&amp;CK</div><div>'+esc(a.technique)+'</div></div>'+
+      '<div class="box"><h4>Timeline</h4><ul class="tl">'+a.timeline.map(function(t){return '<li><span class="time">'+t[0]+'</span>'+esc(t[1])+'</li>';}).join("")+'</ul></div>'+
+      '<div class="box"><h4>Analyst reasoning</h4>'+esc(a.reasoning)+'</div>'+
+      '<div class="box"><h4>Recommended actions</h4><ol class="act">'+a.actions.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></div>'+
+      '<div class="box"><h4>Detection logic (illustrative)</h4><pre>'+esc(a.rule)+'</pre></div>';
+  }
+
+  // ---------- hunts ----------
+  var HUNTS=[
+    ["Stolen staff credentials are being reused through the VPN outside working hours","T1133, T1078","VPN logs, identity sign-ins (90 days)","2 accounts with overnight logons from residential proxies; both reset","found","Finding raised"],
+    ["Research data is leaving via personal cloud storage","T1567","Proxy logs, cloud app discovery","Large uploads traced to an approved research collaboration","clear","No threat"],
+    ["Attackers are living off the land with remote WMI on servers","T1047","Server process telemetry","No malicious use; one admin script documented","clear","No threat"],
+    ["DNS tunnelling from student halls network","T1572","Resolver logs, Suricata DNS","Analysis in progress on two high-volume TXT query sources","open","In progress"]
+  ];
+  document.getElementById("hunts").innerHTML=HUNTS.map(function(h){return '<tr><td>'+esc(h[0])+'</td><td style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px">'+h[1]+'</td><td>'+esc(h[2])+'</td><td>'+esc(h[3])+'</td><td><span class="status '+h[4]+'">'+h[5]+'</span></td></tr>';}).join("");
+
+  select(0);
+})();
+</script>
+</body>
+</html>
